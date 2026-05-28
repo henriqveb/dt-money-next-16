@@ -4,6 +4,7 @@ import { CardContainer } from "@/components/CardContainer";
 import { FormModal } from "@/components/FormModal";
 import { Header } from "@/components/Header";
 import { Table } from "@/components/Table";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { ITransaction, TotalCard } from "@/types/transaction";
 import { useMemo, useState } from "react";
 
@@ -44,10 +45,42 @@ const transactions:ITransaction[] = [
 
 export default function Home() {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [transactionToEdit, setTransactionToEdit] = useState<ITransaction | undefined>(undefined);
+  
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [transactionToDelete, setTransactionToDelete] = useState<ITransaction | undefined>(undefined);
+
   const [transactionData, setTransactionData] = useState(transactions);
 
-  const handleAddTransaction = (transaction: ITransaction) => {
-    setTransactionData( (prevState)=> [...prevState, transaction]);
+  const handleSaveTransaction = (transaction: ITransaction) => {
+    if (transactionToEdit) {
+      setTransactionData((prevState) => prevState.map(t => t.id === transaction.id ? transaction : t));
+    } else {
+      setTransactionData((prevState) => [...prevState, transaction]);
+    }
+  }
+
+  const handleDeleteTransaction = () => {
+    if (transactionToDelete) {
+      setTransactionData((prevState) => prevState.filter(t => t.id !== transactionToDelete.id));
+      setIsConfirmModalOpen(false);
+      setTransactionToDelete(undefined);
+    }
+  }
+
+  const openEditModal = (transaction: ITransaction) => {
+    setTransactionToEdit(transaction);
+    setIsFormModalOpen(true);
+  }
+
+  const openDeleteModal = (transaction: ITransaction) => {
+    setTransactionToDelete(transaction);
+    setIsConfirmModalOpen(true);
+  }
+
+  const closeFormModal = () => {
+    setIsFormModalOpen(false);
+    setTransactionToEdit(undefined);
   }
 
   const calculaTotal = useMemo(() => {
@@ -67,15 +100,21 @@ export default function Home() {
   
   return (
     <div className="h-full min-h-screen">
-      <Header handleOpenFormModal={() => setIsFormModalOpen(true)}/>
+      <Header handleOpenFormModal={() => { setTransactionToEdit(undefined); setIsFormModalOpen(true); }}/>
       <BodyContainer>
          <CardContainer totalValues={calculaTotal} />
-         <Table data={transactionData} />
+         <Table data={transactionData} onEdit={openEditModal} onDelete={openDeleteModal} />
       </BodyContainer>
       {isFormModalOpen && <FormModal 
-          closeModal={() => setIsFormModalOpen(false)} 
-          title="Criar Transação" 
-          addTransaction={handleAddTransaction} />}
+          closeModal={closeFormModal} 
+          title={transactionToEdit ? "Editar Transação" : "Criar Transação"} 
+          saveTransaction={handleSaveTransaction}
+          transactionToEdit={transactionToEdit} />}
+      {isConfirmModalOpen && <ConfirmModal
+          closeModal={() => { setIsConfirmModalOpen(false); setTransactionToDelete(undefined); }}
+          onConfirm={handleDeleteTransaction}
+          title="Excluir Transação"
+          description="Tem certeza que deseja excluir esta transação?" />}
     </div>
   );
 }

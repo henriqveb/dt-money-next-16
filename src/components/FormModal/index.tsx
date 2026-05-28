@@ -9,10 +9,11 @@ import { yupResolver } from "@hookform/resolvers/yup";
 export type FormModalProps = {
    title: string;
    closeModal: () => void;
-   addTransaction: (transaction: ITransaction) => void;
+   saveTransaction: (transaction: ITransaction) => void;
+   transactionToEdit?: ITransaction;
 }
 
-export const FormModal = ({ title, closeModal, addTransaction }: FormModalProps) => {
+export const FormModal = ({ title, closeModal, saveTransaction, transactionToEdit }: FormModalProps) => {
   
   const {
     handleSubmit,
@@ -22,14 +23,21 @@ export const FormModal = ({ title, closeModal, addTransaction }: FormModalProps)
     watch
   } = useForm<TransactionFormData>({
     resolver: yupResolver(transactionSchema),
-    defaultValues
+    defaultValues: transactionToEdit ? {
+      id: transactionToEdit.id,
+      title: transactionToEdit.title,
+      price: transactionToEdit.price,
+      type: transactionToEdit.type as any,
+      category: transactionToEdit.category,
+      data: transactionToEdit.data,
+    } : defaultValues
   })  
   const handleTypeChange = (type: TransactionType) => {
     setValue("type", type);
   }
 
   const handleSubmitForm = (data: TransactionFormData) => {
-    addTransaction(data as ITransaction);
+    saveTransaction(data as ITransaction);
     closeModal();
   }
 
@@ -49,7 +57,7 @@ export const FormModal = ({ title, closeModal, addTransaction }: FormModalProps)
 
        <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
            <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
-                <div className="relative transform overflow-hidden rounder-lg  bg-modal text-left shadow-xl sm:w-full sm:max-w-lg">
+                <div className="relative transform overflow-hidden rounded-lg  bg-modal text-left shadow-xl sm:w-full sm:max-w-lg">
                     <button type="button" className="absolute top-0 right-0 mt-4 mr-5 text-gray-400 hover:text-gray-600"
                      onClick={closeModal}
                      aria-label="Fechar"
